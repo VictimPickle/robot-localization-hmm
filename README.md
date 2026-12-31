@@ -1,216 +1,76 @@
-# Robot Localization with Hidden Markov Models
+# Where is the robot?
 
-[![Python Version](https://img.shields.io/badge/python-3.8%2B-blue)](https://www.python.org/downloads/)
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+At step 36 the robot is at `(4, 0)`, facing east. Its filter puts **52.6%** of the probability on a different square, `(3, 1)`. Give the model the next 44 readings and ask about step 36 again. It now puts **89.2%** on the correct square.
 
-A comprehensive implementation of a Hidden Markov Model (HMM) for robot localization in a grid-world environment. This project demonstrates probabilistic filtering and Viterbi decoding to estimate a robot's position given noisy sensor observations.
+[**Try the interactive experiment**](https://victimpickle.github.io/robot-localization-hmm/) · [Inference code](localization/inference.py) · [Tests](tests/test_localization.py)
 
-## 📋 Overview
+[![At step 36 the filter picks the wrong square. Smoothing concentrates the probability around the robot, shown in red.](docs/step-36.png)](https://victimpickle.github.io/robot-localization-hmm/)
 
-This project implements:
+Switch between **Filter** and **Smooth** without moving the slider. Then hide the beacon. With wall readings alone, two poses related by a half-turn of the entire room can look identical. The asymmetric beacon layout helps break that symmetry.
 
-- **State Space**: 2D grid world with position (x, y) and orientation (N, E, S, W)
-- **Transition Model**: Action-dependent (Forward, Turn Left, Turn Right, Stay) with stochastic noise
-- **Observation Model**: 
-  - Beacon sensor: Binary detection of nearby beacons with distance-dependent probability
-  - Wall distance sensor: Noisy distance measurement to nearest wall ahead
-- **Inference Algorithms**:
-  - **Forward Filtering**: Real-time belief state computation
-  - **Viterbi Decoding**: Most likely state sequence recovery
+## Three different estimates
 
-## 🎯 Key Features
+The state is a cell and a heading. Each command changes the state before the robot takes a reading. The prior at step zero is uniform unless supplied.
 
-✅ Realistic probabilistic models with multiple sensor types  
-✅ Efficient transition and observation probability matrices  
-✅ Interactive visualization with real-time belief updates  
-✅ Comprehensive trajectory simulation  
-✅ Support for custom grid dimensions and sensor parameters  
+- **Filtering** estimates the current pose from the readings available so far.
+- **Forward–backward smoothing** uses the entire recording to revise each pose distribution.
+- **Viterbi** finds the most likely *connected sequence* of poses. Picking the most likely cell separately at each step can produce an impossible route.
 
-## 📁 Project Structure
+The [motion model](localization/model.py) stores at most four outgoing edges per state and action. A forward command succeeds with probability 0.70, veers left or right with probability 0.125 each, and otherwise holds position. A blocked move keeps the resulting heading. A turn succeeds with probability 0.90. Beacon detection depends on Manhattan distance. The wall sensor reports a noisy class from 0 to 2.
 
-```
-.
-├── main.py           # Core HMM implementation (GridWorldHMM class)
-├── display.py        # Interactive visualization
-├── requirements.txt  # Python dependencies
-└── README.md        # This file
-```
+All three algorithms work in log space. With a fixed beacon layout, each inference pass takes O(TS) time for T steps and S poses. Returning every distribution or storing Viterbi backpointers takes O(TS) space.
 
-## 🚀 Quick Start
+## How much does each sensor help?
 
-### Installation
+The illustration follows one deliberately selected moment on an 8 × 5 grid. The benchmark below uses the original **4 × 5** world, 30 independent simulations of 100 steps, seeds 0–29. Every method gets the same trajectories. Masking a sensor removes its likelihood term.
 
-```bash
-# Clone the repository
-git clone https://github.com/VictimPickle/robot-localization-hmm.git
-cd robot-localization-hmm
+| Estimate | Sensor input | Correct cell | Standard error | Mean distance |
+| --- | --- | ---: | ---: | ---: |
+| Filter | Motion only | 5.47% | 1.53 pp | 3.482 |
+| Filter | Wall | 14.17% | 2.18 pp | 3.043 |
+| Filter | Beacon | 23.53% | 2.61 pp | 2.645 |
+| Filter | Both | 46.57% | 3.21 pp | 1.434 |
+| Smoother | Both | 66.90% | 4.55 pp | 0.696 |
+| Viterbi | Both | 62.97% | 4.54 pp | 0.884 |
 
-# Install dependencies
-pip install -r requirements.txt
-```
+For filtering and smoothing, sum over headings before choosing a cell. Ties at 12 decimal places go to the first cell in row-major order. For Viterbi, score the cell on the decoded path. Distance is Manhattan distance in cells. Step zero is excluded. Standard errors are computed across run accuracies, in percentage points.
 
-### Running the Demo
+The simulator and estimators share transition and sensor parameters. These numbers measure inference under that assumption. Real sensor drift and an unknown floor plan would require a different experiment.
 
-```bash
-# Run the interactive visualization
+## Reproduce the results
+
+Use Python 3.10 or later. These numbers were measured with NumPy 1.26.4.
+
+```sh
+python -m pip install -r requirements.txt
+python main.py --seed 0 --steps 100 --trials 30
 python display.py
-
-# Press SPACE to advance through time steps
+python -m unittest discover -s tests -v
 ```
 
-## 📊 How It Works
+Add `--json` to the benchmark for machine-readable results. The replay runs offline. Open [docs/index.html](docs/index.html) locally or generate a new run with `python display.py --seed 7 --steps 120 --no-open`. Use the arrows to step, space to play, and **Trace** to download the data.
 
-### State Representation
+### A regression worth keeping
 
-Each state encodes:
-- **Position**: (x, y) in a grid of dimensions W × H
-- **Orientation**: One of {N, E, S, W} (North, East, South, West)
-- **Total States**: W × H × 4
+The original decoder added a small constant before taking logarithms. A robot with a known starting point could then move during 40 consecutive stay commands if enough readings favored a different location. Try the [regression test](tests/test_localization.py) with this input.
 
-### Transition Model
-
-For action `F` (Forward):
-- 70% probability: move forward
-- 12.5% probability: move left-forward  
-- 12.5% probability: move right-forward
-- 5% probability: stay in place
-
-### Observation Model
-
-**Beacon Sensor:**
-- P(see | distance = 0) = 0.85
-- P(see | distance = 1) = 0.40
-- P(see | distance ≥ 2) = 0.10
-
-**Wall Sensor:**
-- Observes distance class {0, 1, 2} to nearest wall
-- Probabilities depend on true distance ahead
-
-### Forward Filtering Algorithm
-
-```
-Bel(S_t) = η · P(O_t | S_t) · Σ_s P(S_t | S_{t-1}, A_t) · Bel(S_{t-1})
-```
-
-Where:
-- `Bel(S_t)`: Probability distribution over states at time t
-- `P(O_t | S_t)`: Observation model
-- `P(S_t | S_{t-1}, A_t)`: Transition model
-- `η`: Normalization factor
-
-### Viterbi Decoding
-
-Finds the most likely state sequence given observations:
-```
-δ_t(s) = max_s' [δ_{t-1}(s') · P(S_t=s | S_{t-1}=s', A_t) · P(O_t | S_t=s)]
-```
-
-Backtracking recovers the optimal path S₀* → S₁* → ... → S_T*
-
-## 💻 Core Classes and Methods
-
-### GridWorldHMM
-
-**Initialization:**
 ```python
-hmm = GridWorldHMM(
-    width=4,              # Grid width
-    height=5,             # Grid height
-    p_forward=0.7,        # Forward movement success probability
-    p_side=0.25,          # Side movement probability
-    p_forward_stay=0.05,  # Stay probability
-    seed=42               # Random seed
-)
+from localization import GridWorldHMM
+
+model = GridWorldHMM(width=2, height=2)
+prior = [1] + [0] * 15
+path, score = model.viterbi("S" * 40, [(False, 1)] * 40, prior)
+assert path == [0] * 41
 ```
 
-**Key Methods:**
+Zero-probability moves are absent from the graph. If no reachable state can explain a reading, inference raises `ImpossibleObservation` with the failing step. Use `(None, 1)` for a missing beacon reading or `(None, None)` for a motion-only update.
 
-| Method | Purpose |
-|--------|----------|
-| `simulate_trajectory(T_steps)` | Generate synthetic robot trajectory |
-| `forward_filter(actions, observations)` | Compute belief over time (filtering) |
-| `viterbi(actions, observations)` | Find most likely state sequence |
-| `state_to_tuple(idx)` | Convert state index to (x, y, orientation) |
-| `observation_prob(state, obs)` | Compute P(observation \| state) |
+The tests also enumerate every path in a two-cell world to check the posterior distributions and best path score. To run the optional browser checks and rebuild the published illustration, run the following after `python display.py`.
 
-## 📈 Example Output
-
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python tests/check_replay.py
+python display.py --no-open --output docs/index.html
+python tests/render_figure.py
 ```
-=== Simulated trajectory ===
-t= 0 STATE (true) = (x=1, y=2, dir=N) (no obs)
-t= 1 a=F STATE (true) = (x=1, y=1, dir=N), obs=(True, 2)
-t= 2 a=L STATE (true) = (x=1, y=1, dir=W), obs=(False, 1)
-
-=== Filtering: argmax state at each t ===
-t= 0 MAP state = (x=1, y=2, dir=N), prob=0.050
-t= 1 MAP state = (x=1, y=1, dir=N), prob=0.245
-t= 2 MAP state = (x=1, y=1, dir=W), prob=0.312
-
-=== Viterbi most likely path ===
-log P(path*, obs | model) = -145.234
-```
-
-## 🔧 Customization
-
-### Modify Grid Dimensions
-```python
-hmm = GridWorldHMM(width=10, height=8)
-```
-
-### Custom Beacon Positions
-```python
-hmm = GridWorldHMM(
-    beacon_positions=[(0, 0), (5, 4), (3, 7)]
-)
-```
-
-### Adjust Sensor Reliability
-```python
-hmm = GridWorldHMM(
-    p_forward=0.8,      # More reliable forward movement
-    p_turn_success=0.95  # More reliable turns
-)
-```
-
-## 🎓 Educational Value
-
-This project illustrates:
-
-1. **Probabilistic Graphical Models**: HMM structure and inference
-2. **Bayesian Filtering**: Real-time state estimation
-3. **Dynamic Programming**: Viterbi algorithm for sequence decoding
-4. **Numerical Stability**: Handling underflow with log-space computation
-5. **Sensor Fusion**: Combining multiple noisy sensors
-
-## 📚 References
-
-- Thrun, S., Burgard, W., & Fox, D. (2005). *Probabilistic Robotics*. MIT Press.
-- Russell, S. J., & Norvig, P. (2020). *Artificial Intelligence: A Modern Approach* (4th ed.)
-- Murphy, K. P. (2012). *Machine Learning: A Probabilistic Perspective*. MIT Press.
-
-## ⚠️ Important Notes
-
-**Numerical Stability:**  
-When running long trajectories (>500 steps), the forward filtering algorithm may encounter numerical underflow. This implementation uses normalization at each step to maintain numerical stability. For production systems, consider log-domain computation.
-
-## 🤝 Contributing
-
-Contributions are welcome! Areas for improvement:
-
-- [ ] Log-domain computation for extreme underflow prevention
-- [ ] Parallel trajectory simulation
-- [ ] Extended Kalman Filter comparison
-- [ ] Real sensor data integration
-
-## 📄 License
-
-MIT License © 2025
-
-## 💬 Questions?
-
-For questions or issues, please open an issue on GitHub or contact the maintainers.
-
----
-
-**Last Updated**: December 2025  
-**Python Version**: 3.8+

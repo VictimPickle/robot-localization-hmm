@@ -1,0 +1,90 @@
+* { box-sizing: border-box }
+:root {
+  --ink: #242621;
+  --paper: #f5f2e9;
+  --line: #cecbbf;
+  --rust: #a63c16;
+  --serif: Georgia, "Times New Roman", serif;
+  font: 17px/1.53 "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+body, h1, h2, p, dl, dd, figure { margin: 0 }
+.wrap { width: min(1190px, 91%); margin: auto }
+header { border-bottom: 1px solid var(--line) }
+.bar, .controls, .toggle, figcaption, figcaption span, .captions, dl div, footer {
+  display: flex; align-items: center; gap: 8px;
+}
+.bar { height: 68px; font-size: 15px; gap: 28px }
+a { color: inherit; text-decoration: none }
+a:hover, #download:hover { text-decoration: underline; text-underline-offset: 4px }
+.author { font: 23px var(--serif); margin-right: auto; margin-left: -17px }
+.intro { margin: 56px 0 42px }
+h1 { font: 400 clamp(38px, 5vw, 66px)/1.1 var(--serif); letter-spacing: -.035em }
+.intro p { margin-top: 15px; font-size: clamp(17px, 1.65vw, 21px); max-width: 650px }
+article { display: grid; grid-template-columns: minmax(330px, 1fr) 1.83fr; gap: 7% }
+button, select {
+  border-radius: 2px; font: inherit; font-size: 15px; cursor: pointer;
+  padding: 9px 15px; color: var(--ink); background: transparent; border: 1px solid #878477;
+}
+button:disabled { opacity: .35; cursor: default }
+button:enabled:hover, select:hover { background: #e8e4d7 }
+:focus-visible { outline: 2px solid var(--rust); outline-offset: 3px }
+.toggle [aria-pressed=true] { border-color: var(--ink); box-shadow: inset 0 -3px var(--ink); font-weight: 600 }
+output { display: block; color: var(--rust); font: 15px Consolas, monospace; margin: 32px 0 10px }
+h2 { font: 400 32px/1.14 var(--serif); letter-spacing: -.02em }
+#method { margin: 14px 0 18px; min-height: 4.65em }
+dl div, .captions, footer { justify-content: space-between }
+dl div { font-size: 15px; border-bottom: 1px solid var(--line); padding: 7px 0 }
+dd { font: 15px Consolas, monospace }
+#prompt { margin-top: 24px; padding-left: 16px; border-left: 2px solid #bf7723; font: italic 21px/1.4 var(--serif) }
+figure { min-width: 0 }
+canvas { width: 100%; display: block; cursor: crosshair }
+figcaption, .captions, footer { font-size: 14px; color: #494b43 }
+figcaption { gap: 20px; margin: 10px 0 0 4%; flex-wrap: wrap }
+#inspect { margin-left: auto }
+i { display: inline-block; width: 13px; height: 13px }
+.robot { background: #b83e14; clip-path: polygon(50% 0,100% 100%,50% 78%,0 100%) }
+.diamond { width: 10px; height: 10px; background: #ab7621; transform: rotate(45deg) }
+.outline { border: 2px solid #245344 }
+.plot { position: relative; margin: 23px 8px 8px 4%; height: 48px }
+#chart { width: 100%; height: 100% }
+#cursor { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--rust); pointer-events: none }
+#step { cursor: pointer; position: absolute; width: calc(100% + 16px); left: -8px; bottom: -7px; margin: 0; accent-color: var(--rust); height: 16px }
+.captions, .controls { margin-left: 4% }
+.controls { margin-top: 16px }
+.controls button, .controls select { padding: 5px 13px }
+#play { min-width: 78px }
+#download { margin-left: auto; border: 0; padding-right: 0 }
+#notes { margin: 60px 0 45px; border-top: 1px solid var(--line); padding-top: 34px }
+.columns { margin-top: 20px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4% }
+footer { border-top: 1px solid var(--line); padding: 16px 0 28px }
+@media (max-width: 920px) {
+  article, .columns { grid-template-columns: 1fr; gap: 24px }
+  .wrap { max-width: 690px }
+  .intro { margin: 32px 0 24px }
+  article section { display: contents }
+  .toggle { order: -3 }
+  figure { order: -2 }
+  output, #method, #prompt { margin: 0; min-height: 0 }
+  article { gap: 14px }
+  #notes { margin-top: 32px }
+}
+@media (max-width: 550px) {
+  .bar { gap: 12px; font-size: 12px; height: 56px }
+  .bar svg { width: 32px }
+  .author { margin-left: -7px; font-size: 17px }
+  .toggle button, select, .controls button, .controls select { font-size: 14px; padding: 7px 9px }
+  .controls, .toggle { gap: 5px }
+  #play { min-width: 57px }
+  figcaption, .captions, footer { font-size: 12px }
+  figcaption { gap: 5px 16px }
+  #inspect { margin-left: 0; flex-basis: 100% }
+  .plot { margin-top: 8px; height: 34px }
+  h2 { font-size: 28px }
+  .controls { margin: 10px 0 8px }
+  #download { padding: 4px }
+  .intro { margin-top: 22px }
+  .intro p { margin-top: 8px }
+}

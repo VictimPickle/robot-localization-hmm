@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Where is the robot? · Mobin Ghorbani</title>
+  <style>/* STYLES */</style>
+</head>
+<body id="top">
+  <header>
+    <div class="wrap bar">
+      <svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+        <path d="M22 18 30 5M8 32v7l15 5 17-11v-7" />
+        <path fill="#d2c19e" d="M8 32v-8l17-10 15 5v9L23 38Z"/>
+        <path fill="#faf7ec" d="m8 24 15 5 17-10-15-5Z"/>
+        <path fill="#29554b" d="m23 29 17-10v9L23 38Z"/>
+        <circle cx="31" cy="5" r="3.3" fill="#c95828"/>
+        <path d="m12 30 7 2M29 29l1-1m4-2 1-1" stroke="#f8efd9"/>
+        <path d="m11 37 8 3m9-2 9-6" stroke-width="4"/>
+      </svg>
+      <a class="author" href="https://github.com/VictimPickle">Mobin Ghorbani</a>
+      <a href="#notes">Model notes</a>
+      <a href="https://github.com/VictimPickle/robot-localization-hmm">GitHub ↗</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <h1>Where is the robot?</h1>
+      <p>A robot can sense a beacon and roughly measure the distance to a wall.
+        Can it locate itself with just those two clues?</p>
+    </div>
+    <article>
+      <section>
+        <div class="toggle" role="group" aria-label="Inference method">
+          <button id="filter" aria-pressed="true">Filter</button>
+          <button id="smooth" aria-pressed="false">Smooth</button>
+          <select id="mode" aria-label="Sensor input">
+            <option value="both">Both sensors</option>
+            <option value="beacon">Beacon only</option>
+            <option value="wall">Wall only</option>
+            <option value="none">Motion only</option>
+          </select>
+        </div>
+        <output id="counter" for="step"></output>
+        <h2 id="story"></h2>
+        <p id="method"></p>
+        <dl>
+          <div><dt>Command</dt><dd id="action"></dd></div>
+          <div><dt>Beacon / wall</dt><dd><span id="beacon"></span> / <span id="wall"></span></dd></div>
+          <div><dt>Most likely cell</dt><dd id="estimate"></dd></div>
+          <div><dt>True pose</dt><dd id="truth"></dd></div>
+          <div><dt>Viterbi pose</dt><dd id="path"></dd></div>
+        </dl>
+        <p id="prompt"></p>
+      </section>
+      <figure>
+        <canvas id="board" width="1440" height="910" aria-label="Position probabilities"></canvas>
+        <figcaption>
+          <span><i class="robot"></i>Robot</span>
+          <span><i class="diamond"></i>Beacon</span>
+          <span><i class="outline"></i>Estimate</span>
+          <span id="inspect">Darker cells are more likely.</span>
+        </figcaption>
+        <div class="plot">
+          <svg id="chart" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true">
+            <polygon id="area" fill="#315247" opacity=".10"/>
+            <polyline id="line" stroke="#315247" stroke-width="1.5" fill="none" vector-effect="non-scaling-stroke"/>
+          </svg>
+          <div id="cursor"></div>
+          <input id="step" type="range" min="0" aria-label="Simulation step">
+        </div>
+        <div class="captions"><span>Peak probability</span><span id="summary"></span></div>
+        <div class="controls">
+          <button id="previous" aria-label="Previous step">←</button>
+          <button id="play">Play</button>
+          <button id="next" aria-label="Next step">→</button>
+          <select id="speed" aria-label="Speed"><option value="900">0.5×</option><option value="450" selected>1×</option><option value="225">2×</option></select>
+          <button id="download">Trace ↓</button>
+        </div>
+      </figure>
+    </article>
+    <section id="notes">
+      <h2>Reading the map</h2>
+      <div class="columns">
+        <p>Each square is a possible location. Each dot represents about 1/4,800 of the probability mass, summed over four headings.
+          Only the number of dots in a square matters.
+          The red arrow marks the simulated robot. The model never sees that arrow.</p>
+        <p>Filter stops at the selected step. Smooth looks both ways in time.
+          Viterbi picks one connected route through the entire run. Its pose can differ from
+          the most likely cell, even when both use the same readings.</p>
+        <p>A wall reading is a noisy category from 0 to 2. A beacon can fire even when
+          the robot is far away. Hide a sensor to replay the same commands with less information.
+          The JSON trace includes the original readings and every estimate.</p>
+      </div>
+    </section>
+    <footer><span id="run"></span><a href="#top">Back to top ↑</a></footer>
+  </main>
+  <script>const data = /* DATA */;</script>
+  <script>/* SCRIPT */</script>
+</body>
+</html>
